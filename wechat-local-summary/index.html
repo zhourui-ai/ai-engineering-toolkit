@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>微信客户沟通摘要</title>
+  <style>
+    :root { color-scheme: light; --ink:#1f2937; --muted:#64748b; --line:#d8dee8; --bg:#f6f8fb; --panel:#fff; --accent:#007a5a; --danger:#b42318; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.55 "Microsoft YaHei", system-ui, sans-serif; }
+    header { background:#fff; border-bottom:1px solid var(--line); padding:18px 28px; }
+    h1 { margin:0; font-size:20px; font-weight:650; }
+    main { max-width:1240px; margin:0 auto; padding:22px 28px 44px; }
+    .layout { display:grid; grid-template-columns:330px minmax(0,1fr); gap:18px; align-items:start; }
+    section { background:var(--panel); border:1px solid var(--line); border-radius:7px; padding:18px; }
+    h2 { margin:0 0 14px; font-size:16px; }
+    label { display:block; margin:12px 0 5px; color:#334155; font-weight:600; }
+    input, select, textarea { width:100%; border:1px solid #b8c3d1; border-radius:4px; padding:8px 9px; background:#fff; color:var(--ink); font:inherit; }
+    textarea { min-height:190px; resize:vertical; white-space:pre-wrap; }
+    button { border:0; border-radius:4px; padding:8px 12px; margin-top:14px; background:var(--accent); color:#fff; cursor:pointer; font:inherit; }
+    button.secondary { background:#e9eef4; color:#263544; margin-left:8px; }
+    button:disabled { opacity:.55; cursor:not-allowed; }
+    .hint, #status { color:var(--muted); margin:10px 0 0; font-size:13px; }
+    #status.error { color:var(--danger); }
+    .wide { grid-column:1 / -1; }
+    .split { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+    .check { display:flex; gap:8px; align-items:flex-start; margin-top:12px; color:#334155; }
+    .check input { width:auto; margin-top:4px; }
+    @media (max-width:800px) { main { padding:16px; } header { padding:16px; } .layout, .split { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <header><h1>微信客户沟通摘要</h1></header>
+  <main>
+    <div class="layout">
+      <section>
+        <h2>选择记录</h2>
+        <label for="chat">会话</label>
+        <select id="chat"><option>正在加载会话...</option></select>
+        <label for="start">开始日期</label><input id="start" type="date">
+        <label for="end">结束日期</label><input id="end" type="date">
+        <label for="limit">最多消息数</label><input id="limit" type="number" min="1" max="2000" value="500">
+        <button id="load">读取记录</button><button class="secondary" id="reload">刷新会话</button>
+        <p class="hint">记录仅从本机微信数据库读取，页面刷新后不会保留。</p>
+        <p id="status"></p>
+      </section>
+      <section>
+        <h2>聊天记录预览</h2>
+        <textarea id="transcript" readonly placeholder="选择会话后读取"></textarea>
+        <button id="prompt" class="secondary">生成总结提示词</button>
+        <button id="download" class="secondary">下载当前记录</button>
+      </section>
+      <section class="wide split">
+        <div>
+          <h2>总结提示词</h2>
+          <textarea id="promptText" placeholder="读取记录后生成"></textarea>
+          <button id="copy" class="secondary">复制提示词</button>
+        </div>
+        <div>
+          <h2>AI 总结</h2>
+          <label for="endpoint">OpenAI 兼容 API 地址</label><input id="endpoint" placeholder="https://api.example.com">
+          <label for="model">模型</label><input id="model" placeholder="gpt-4.1-mini">
+          <label for="apiKey">API 密钥</label><input id="apiKey" type="password" autocomplete="off">
+          <label class="check"><input id="consent" type="checkbox"><span>我确认将上方选中的聊天内容发送给这个 API 服务用于生成摘要。</span></label>
+          <button id="summarize">生成摘要</button>
+          <textarea id="summary" placeholder="生成后的摘要会显示在这里"></textarea>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script>
+    const $ = id => document.getElementById(id);
+    const state = { chat: '', transcript: '' };
+    function status(text, error=false) { const node=$('status'); node.textContent=text; node.className=error?'error':''; }
+    async function api(path, body) {
+      const response = await fetch(path, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : undefined);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || '请求失败');
+      return data;
+    }
+    async function sessions() {
+      status('正在读取本机会话...');
+      try {
+        const data = await api('/api/sessions'); const select=$('chat'); select.replaceChildren();
+        data.sessions.forEach(item => { const option=document.createElement('option'); option.value=item.chat; option.textContent=`${item.chat}  ${item.time || ''}`; select.append(option); });
+        status(`已加载 ${data.sessions.length} 个最近会话`);
+      } catch (error) { status(error.message, true); }
+    }
+    $('load').onclick = async () => {
+      const chat=$('chat').value; status('正在读取聊天记录...'); $('load').disabled=true;
+      try { const data=await api('/api/history',{chat,start:$('start').value,end:$('end').value,limit:$('limit').value}); state.chat=data.chat; state.transcript=data.transcript; $('transcript').value=data.transcript; status('聊天记录已读取到当前页面'); }
+      catch (error) { status(error.message, true); } finally { $('load').disabled=false; }
+    };
+    $('prompt').onclick = async () => {
+      try { const data=await api('/api/prompt',{chat:state.chat,start:$('start').value,end:$('end').value,transcript:state.transcript}); $('promptText').value=data.prompt; status('总结提示词已生成'); }
+      catch (error) { status(error.message, true); }
+    };
+    $('copy').onclick = async () => { await navigator.clipboard.writeText($('promptText').value); status('提示词已复制'); };
+    $('download').onclick = () => { const blob=new Blob([$('transcript').value],{type:'text/plain;charset=utf-8'}); const link=document.createElement('a'); link.href=URL.createObjectURL(blob); link.download='wechat-chat.txt'; link.click(); URL.revokeObjectURL(link.href); };
+    $('summarize').onclick = async () => {
+      $('summarize').disabled=true; status('正在请求 AI 服务...');
+      try { const data=await api('/api/summarize',{endpoint:$('endpoint').value,model:$('model').value,api_key:$('apiKey').value,prompt:$('promptText').value,consent:$('consent').checked}); $('summary').value=data.summary; status('摘要已生成'); }
+      catch (error) { status(error.message, true); } finally { $('summarize').disabled=false; }
+    };
+    $('reload').onclick=sessions; sessions();
+  </script>
+</body>
+</html>

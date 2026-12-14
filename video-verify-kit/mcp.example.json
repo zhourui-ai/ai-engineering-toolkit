@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "effectcraft": {
+      "command": "effectcraft-mcp",
+      "args": []
+    },
+    "filmcraft": {
+      "command": "filmcraft-mcp",
+      "args": []
+    }
+  }
+}

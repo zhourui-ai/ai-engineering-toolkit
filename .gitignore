@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.env
+*.key
+*secrets*
+references/facts.json
+runtime.json
+mcp.json
+config.json

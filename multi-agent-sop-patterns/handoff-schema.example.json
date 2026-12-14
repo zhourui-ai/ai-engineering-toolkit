@@ -1,0 +1,15 @@
+{
+  "sop_id": "ENTERPRISE_CONSULTING_V1",
+  "phase": "PHASE_1_TO_PHASE_2",
+  "mcp_status": "DEGRADED_CLIENT_ONLY",
+  "verified_facts": [
+    "Fact extracted from client-provided financial report PDF"
+  ],
+  "evidence_index": [
+    {
+      "source": "client_report_2025.pdf",
+      "page": 12
+    }
+  ],
+  "boundary_disclosure": "External registry MCP temporarily rate-limited; report restricted to client-supplied materials."
+}

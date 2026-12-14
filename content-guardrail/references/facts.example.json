@@ -1,0 +1,49 @@
+{
+  "verified": {
+    "architecture": [
+      "三阶段多 Agent 协同",
+      "结构化交接包",
+      "MCP 限流降级与边界披露"
+    ],
+    "case_data": [
+      {
+        "name": "Example Case",
+        "metrics": [
+          "JSONL 断点续跑"
+        ]
+      }
+    ]
+  },
+  "pending": [
+    {
+      "claim": "响应缩短 75%",
+      "keywords": [
+        "75%",
+        "缩短75%"
+      ],
+      "note": "需附带公开实测出处后方可使用"
+    }
+  ],
+  "forbidden": [
+    {
+      "claim": "100% 零幻觉",
+      "keywords": [
+        "100%零幻觉",
+        "零幻觉"
+      ]
+    },
+    {
+      "claim": "全球第一",
+      "keywords": [
+        "全球第一",
+        "行业第一"
+      ]
+    },
+    {
+      "claim": "免鉴权直连生产库",
+      "keywords": [
+        "直连生产库"
+      ]
+    }
+  ]
+}
